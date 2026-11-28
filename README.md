@@ -27,7 +27,7 @@ Not traced yet: the Sound slider of the real panel (which property it writes), t
 5. Connect Control Center's Sound slider and output list (replacing the temporary FreeBSD bindings in `apps/controlcenter-cocoa/CCPlatform.c`).
 
 ## Existing code to reuse
-`apps/controlcenter-cocoa/CCPlatform.c` (`ccp_volume_*`, `ccp_sound_*`: temporary FreeBSD bindings), `apps/topbar/ControlCenter.m` (mixer(8) with a background queue so a slider drag does not block).
+`apps/controlcenter-cocoa/CCPlatform.c` (`ccp_volume_*`, `ccp_sound_*`: temporary FreeBSD bindings).
 
 ## Rules for this repository
 - Our code: BSD-2-Clause. Apple files are never copied here: reference material is read from the user's own Mac (`macdeps`), notes and measured values are written in our own words (`docs/`).
