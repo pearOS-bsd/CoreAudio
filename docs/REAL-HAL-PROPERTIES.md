@@ -7,7 +7,7 @@ Measured with `tools/audio-probe` (public HAL API only: `AudioObjectHasProperty 
 |---|---|---|---|
 | system object | 1 | `asys` | owns 46 objects (ids from 0x20: plug-ins, the box and transport objects, the devices) |
 | device | 0x47 (speakers), 0x4e (microphone), 0x53 (display audio) | `adev` (`vea` in memory), base class `aobj` | built-in devices have transport `'nitl'` (built-in), the display `'trpd'` (DisplayPort); each owns its streams and controls |
-| stream | 0x48 / 0x4f / 0x54 (the id after the device) | `astm` | owns nothing; stream class `'astm'`, base `aobj` |
+| stream | 0x48 / 0x4f / 0x54 (the id after the device) | `astr` | owns nothing; stream class `'astr'` (`kAudioStreamClassID`; the client skips a stream of any other class), base `aobj` |
 | controls | ids after the streams | `vlme` (volume), `mute`, `dsrc` (data source), `jack` ... | listed by the device's `'ctrl'` property |
 The ids are consecutive 32-bit numbers handed out by `coreaudiod` while it enumerates (a device, then its streams, controls).  The user-visible default devices: `'dOut'` (default output) 0x47, `'dIn '` (default input) 0x4e, `'sOut'` (system output) 0x47.
 
