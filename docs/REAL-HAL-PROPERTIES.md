@@ -20,7 +20,7 @@ The ids are consecutive 32-bit numbers handed out by `coreaudiod` while it enume
 | `'stdv'` | all | 4 | no | 1 |
 | `'lnam'` (name), `'lmak'` (manufacturer), `'uid '` | all | 8 (a CFStringRef, 8 bytes on 64 bits) | no | "MacBook Air Speakers" / "Apple Inc." / "BuiltInSpeakerDevice" |
 | `'name'` (C string, mac-roman) | all | length + 1 | no | the same as `'lnam'` |
-| `'tran'` (transport) | all | 4 | no | `'nitl'` built-in, `'trpd'` DisplayPort |
+| `'tran'` (transport) | all | 4 | no | `'nitl'` (as read from the bytes; `kAudioDeviceTransportTypeBuiltIn` is `'bltn'`: check the byte order again) built-in, `'trpd'` DisplayPort |
 | `'ownd'`, `'ctrl'`, `'stm#'` | global, per scope | n x 4 | no | the owned objects, the controls, the streams of that scope (size 0 where the device has no stream in that scope: an output-only device has `'stm#'` size 0 in input) |
 | `'clas'`, `'bcls'` | all | 4 | no | `'adev'`, `'aobj'` |
 | `'nsrt'` (nominal sample rate) | all | 8 (Float64) | yes | 48000.0 |

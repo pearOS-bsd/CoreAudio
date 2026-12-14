@@ -84,11 +84,20 @@ When the client does not use semaphores (the open did not give "client timeout",
 * `thread_policy_get` on the IO thread (a kernel call): when it fails the client's error path recurses until the stack overflows (darwinator needed it).
 * `Object_AddPropertyListener` (35) has no reply port (a one-way message).
 
+### Race at the start (semaphores)
+The client's IO thread zeroes the words 0x120, 0x124, 0x128 and 0x12c when it starts.  A cycle published before that is lost: the client logs "skipping cycle due to overload" and never does it.  The server therefore treats a done signal that arrives with its number gone from 0x120 as "not taken" and wakes the client again with the next number.
+
+## Property changes (server to client)
+`System_Open` carries the client's notification port (port descriptor at 0x1c).  `AddPropertyListener` / `RemovePropertyListener` are one-way; the client adds a wildcard listener (`'****'`, element -1) for each object it knows.  A change is message **1010500** to that port: bits complex + copy-send, size 0x3c, one OOL descriptor (virtual copy) with the addresses (12 bytes each), `NDR`, object id at 0x34, number of addresses at 0x38.  No reply port.  The HAL computes a device's volume from its volume control, so a change is told for both (`'volm'/'vmvc'/'vold'` of the device, `'lcsv'/'lcdv'` of the control; `'mute'` and `'bcvl'`).
+
+## What AudioToolbox needs besides the HAL
+`AudioQueue` (so `afplay`, `AVAudioPlayer`) needs the audio components: the `Info.plist` files of `/System/Library/Components` and the Mac's `AudioComponentRegistrar` (`com.apple.audio.AudioComponentRegistrar`); without them `AudioQueueStart` fails.  `AudioServicesPlaySystemSound` talks to `systemsoundserverd` (`com.apple.audio.SystemSoundServer-OSX`).  Both Apple programs run unchanged on pearOS.  A mono stream is sent through Apple's spatial mixer, whose preset path is built from the HDA layout id / acoustic id of a Mac; on pearOS they are empty and the program aborts.
+
 ## The IO context's properties
 The client reads the streams of its context with selector `'grid'`, scope `'outp'` then `'inpt'`: an array of 56-byte records `{u32 stream id, u32 is input, u32 starting channel, u32 (latency: not verified), AudioStreamBasicDescription}`.
 
 ## Not yet established
-* The server to client messages (1010500..): property listeners, pause / resume / stop.
+* The other server to client messages (1010501..1010506: pause / resume / stop, group listeners).
 * What the client and server do with the rest of the IO context description (aggregate and tap keys).
 * The status page field at 0x00.
 * Anything about aggregate devices, taps, workgroups, hog mode, the input path.
