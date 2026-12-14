@@ -13,7 +13,7 @@ Measured with the real ControlCenter on macOS 26.7.2 and our replacement `apps/c
 |---|---|
 | list the output devices | `AudioObjectGetPropertyDataSize` / `AudioObjectGetPropertyData` on `kAudioObjectSystemObject` (1), selector `'dev#'` (`kAudioHardwarePropertyDevices`), scope `'glob'`; a device is an output when selector `'stm#'` with scope `'outp'` has a non-zero size; its name: selector `'lnam'` (`kAudioObjectPropertyName`, a CFString) |
 | the default output | selector `'dOut'` (`kAudioHardwarePropertyDefaultOutputDevice`), get and `AudioObjectSetPropertyData` |
-| the volume slider | the main volume of the device: `kAudioHardwareServiceDeviceProperty_VirtualMainVolume` (`'vmvc'`, in AudioToolbox's AudioHardwareService); **not done in our Control Center yet** (it stores the value only) |
+| the volume slider | the main volume of the device: `kAudioHardwareServiceDeviceProperty_VirtualMainVolume` (`'vmvc'`, in AudioToolbox's AudioHardwareService); used by our Control Center (`apps/controlcenter-cocoa/CCAudio.c`) |
 Not traced yet: the Sound slider of the real panel (which property it writes), the mute state, device-change notifications (`AudioObjectAddPropertyListenerBlock`). The real ControlCenter also reaches `com.apple.coremedia.volumecontroller.xpc` and `com.apple.coremedia.routingcontext.xpc` (its startup trace, research/cc-trace): the routing side belongs to a later repository (CoreMedia).
 
 ## Principle: an open-source macOS, not a lookalike

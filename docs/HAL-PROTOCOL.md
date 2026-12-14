@@ -91,7 +91,13 @@ The client's IO thread zeroes the words 0x120, 0x124, 0x128 and 0x12c when it st
 `System_Open` carries the client's notification port (port descriptor at 0x1c).  `AddPropertyListener` / `RemovePropertyListener` are one-way; the client adds a wildcard listener (`'****'`, element -1) for each object it knows.  A change is message **1010500** to that port: bits complex + copy-send, size 0x3c, one OOL descriptor (virtual copy) with the addresses (12 bytes each), `NDR`, object id at 0x34, number of addresses at 0x38.  No reply port.  The HAL computes a device's volume from its volume control, so a change is told for both (`'volm'/'vmvc'/'vold'` of the device, `'lcsv'/'lcdv'` of the control; `'mute'` and `'bcvl'`).
 
 ## What AudioToolbox needs besides the HAL
-`AudioQueue` (so `afplay`, `AVAudioPlayer`) needs the audio components: the `Info.plist` files of `/System/Library/Components` and the Mac's `AudioComponentRegistrar` (`com.apple.audio.AudioComponentRegistrar`); without them `AudioQueueStart` fails.  `AudioServicesPlaySystemSound` talks to `systemsoundserverd` (`com.apple.audio.SystemSoundServer-OSX`).  Both Apple programs run unchanged on pearOS.  A mono stream is sent through Apple's spatial mixer, whose preset path is built from the HDA layout id / acoustic id of a Mac; on pearOS they are empty and the program aborts.
+`AudioQueue` (so `afplay`, `AVAudioPlayer`) needs the audio components: the `Info.plist` files of `/System/Library/Components` and the Mac's `AudioComponentRegistrar` (`com.apple.audio.AudioComponentRegistrar`); without them `AudioQueueStart` fails.  `AudioServicesPlaySystemSound` talks to `systemsoundserverd` (`com.apple.audio.SystemSoundServer-OSX`).  Both Apple programs run unchanged on pearOS.
+
+The frameworks also ask the kernel which vector unit the CPU has (`CAVectorUnit_Examine`: `sysctlbyname("hw.optional.avx2_0")`, `sse2` ...).  With no answer the sample rate converter (`Resampler2::SetConverterFunction`) takes its scalar kernel, which does not keep the integer phase that `PreFlight` uses, and the player aborts on any file whose rate differs from the device's (`AUMultiChannelMixer3.cpp: outputFrames == nFrames`).  darwinator answers these names from CPUID.
+
+## Who changes the volume (not coreaudiod)
+
+The volume and mute keys: `BezelServices.loginPlugin` of `loginwindow` (`d/darwin/bezelservices` here), through `'vmvc'` and `'mute'` on the default output.
 
 ## The IO context's properties
 The client reads the streams of its context with selector `'grid'`, scope `'outp'` then `'inpt'`: an array of 56-byte records `{u32 stream id, u32 is input, u32 starting channel, u32 (latency: not verified), AudioStreamBasicDescription}`.
