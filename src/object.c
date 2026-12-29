@@ -549,7 +549,7 @@ route(u32 id, const AudioObjectPropertyAddress *a, u32 *target, AudioObjectPrope
 	/* the system object has no base class */
 	if (id == SYSTEM_OBJECT && a->mSelector == FOURCC('b', 'c', 'l', 's'))
 		return (ERR_UNKNOWN_PROPERTY);
-	if (string_form(a->mSelector) && (a->mSelector != FOURCC('m', 'a', 'k', 'r') || object_is_device(o)))
+	if (string_form(a->mSelector) && object_is_device(o))
 		out->mSelector = string_form(a->mSelector);
 	if (!object_is_device(o))
 		return (0);
@@ -648,6 +648,8 @@ client_get(u32 id, const AudioObjectPropertyAddress *a, u32 qual_bytes, const vo
 	return (0);
 }
 
+#define VALUE_TRANSLATION 32		/* sizeof(AudioValueTranslation) */
+
 /* what room a caller's buffer must have, as Apple's client has it (measured, tests/hal_diff.c) */
 enum { EXACT, AT_LEAST, WHOLE_IDS, CUT };
 static int
@@ -722,12 +724,13 @@ client_answers(u32 id, const AudioObjectPropertyAddress *a, struct value *v)
 	}
 	if (a->mSelector != FOURCC('b', 's', 'i', 'z') && a->mSelector != FOURCC('b', 's', 'z', '#'))
 		return (0);
+	/* global: the output's frames, the input's of a device that only records; a scope with no stream counts a byte a frame */
 	size = sizeof(d);
 	if (AudioObjectGetPropertyData(id, &format, 0, 0, &size, &d)) {
 		format.mScope = SCOPE_INPUT;
 		size = sizeof(d);
-		if (AudioObjectGetPropertyData(id, &format, 0, 0, &size, &d))
-			return (0);
+		if (a->mScope != SCOPE_GLOBAL || AudioObjectGetPropertyData(id, &format, 0, 0, &size, &d))
+			d.mBytesPerFrame = 1;
 	}
 	if (a->mSelector == FOURCC('b', 's', 'i', 'z')) {
 		size = 4;
@@ -879,6 +882,8 @@ AudioObjectGetPropertyDataSize(AudioObjectID id, const AudioObjectPropertyAddres
 
 		if (s && s->type == FOURCC('f', 'l', '3', '2') && s->qualifier == FOURCC('f', 'l', '3', '2'))
 			*size = 4, r = 0;
+		else if (a->mSelector == FOURCC('l', 's', 'c', 'n'))
+			*size = VALUE_TRANSLATION, r = 0;	/* asked through an AudioValueTranslation */
 		else if (s && s->type == FOURCC('c', 'u', 'r', 'l'))
 			*size = sizeof(CFStringRef), r = 0;
 	}
@@ -896,6 +901,8 @@ AudioObjectGetPropertyData(AudioObjectID id, const AudioObjectPropertyAddress *a
 		return (ERR_ILLEGAL);
 	if (a->mSelector == FOURCC('s', 'u', 's', 'e'))
 		return (io_stream_usage(id, a->mScope, data, *size, 0));
+	if (a && size && a->mSelector == FOURCC('l', 's', 'c', 'n') && *size != VALUE_TRANSLATION && AudioObjectHasProperty(id, a))
+		return (ERR_BAD_SIZE);
 	if ((r = client_get(id, a, qual_bytes, qual, &v)))
 		return (r);
 	n = v.bytes;

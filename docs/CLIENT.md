@@ -28,6 +28,12 @@
 ## Differential test
 `tests/run-mac.sh FRAMEWORK OUT` runs `tests/hal_diff.c` with Apple's framework and with ours (`DYLD_FRAMEWORK_PATH`), same daemon, loopback device BlackHole, and loads the 50 importing frameworks (`tests/importers.txt`) with every symbol bound.  CI job `same-as-apple`.
 
+## On pearOS (FreeBSD, our `coreaudiod`)
+`tests/pearos/run.sh` (2026-12-29, the FreeBSD build VM, the Mac's cache disk of macOS 26.7.2): our framework runs every part, IO included (two clients, a stop from the IO proc, a rate change while running).  The cache's client runs the property parts against the same daemon, so the protocol is checked both ways there; its IO part ends in `CAException 0xe00002c7` on that VM (ours does not; not investigated).  Where the two answer differently the cache's client knows a property of the system object itself and our daemon does not answer as a Mac's (to do in `d/darwin/coreaudiod`): `HasProperty` of the system object for `'lnam'`, `'lmak'`, `'amst'` (no on a Mac) and `'powh'` (yes); `AudioObjectExists` of an id that is not there; a set of an unknown property succeeds; `'slay'` answers less than the client reads.
+
+## Not in the image yet
+`iso` still ships no switch for this framework: nothing was run with `AudioToolbox`, `AVFoundation` or a real app over it on a booted image.
+
 ## Known differences and what is missing
 * Apple's client has a plug-in object of its own (`com.apple.audio.CoreAudio`): its system object owns one object more.
 * The deprecated clock source selector `'csrc'` is not answered.
