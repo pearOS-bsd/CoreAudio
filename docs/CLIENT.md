@@ -21,6 +21,7 @@
 * **The first wait of the IO thread is `semaphore_wait_signal(wake, done)`**: with a plain `semaphore_wait(wake)` the real server never gives a cycle.
 * Stream usage (`'guse'` of the IO context) goes as `Set_DAI32` (46), input first; the input answers `'!hog'` without permission to record and the client goes on.
 * Buffer sizes: scalars need the exact size on the system object and at least the size on a device; `'clas'`, `'stdv'`, `'livn'`, `'vmvc'` always the exact size; lists of objects are cut to whole ids; formats and ranges are cut.
+* The clock source control answers on every scope; the names of clock and data sources (`'lcsn'`, `'lscn'`) are asked with an `AudioValueTranslation` (32 bytes).
 * The client answers some properties itself: `'ownd'` of the system object, `'bsiz'`/`'bsz#'` (from the frames), `'mxio'`, `'unld'`, `'uidd'`, `'rnlp'`.  It hides hidden devices from `'dev#'`.
 * Object names are keys of the driver bundle's `Localizable.strings` (the device's `'rsrc'`): the client translates them (`"DeviceName"` of the Null Audio driver becomes `Null Audio Device`), while the size of the C string `'name'` stays the key's.
 * Destroying or stopping an IOProc that is not there is no error; starting one is `'nope'`.
@@ -31,12 +32,15 @@
 ## On pearOS (FreeBSD, our `coreaudiod`)
 `tests/pearos/run.sh` (2026-12-29, the FreeBSD build VM with the Mac's cache disk of macOS 26.7.2 and current `darwinator`): the cache's client and ours run every part against our daemon, IO included, and answer the same except: the system object owns one object more with the cache's client (its own plug-in) and the C string `'makr'` says another size.  An older `darwinator` without `io_service_add_notification` (before 2026-11-20) makes the cache's client end in `CAException 0xe00002c7` at the first IO (`HALUserInfo::SetupNotification`): a stale test kernel, not the daemon.
 
-## Not in the image yet
-`iso` still ships no switch for this framework: nothing was run with `AudioToolbox`, `AVFoundation` or a real app over it on a booted image.
+## Programs that play through it (2026-12-29)
+* pearOS (FreeBSD test VM with our `coreaudiod`, the cache's `AudioComponentRegistrar` and `systemsoundserverd`): a raw IOProc, `AVAudioPlayer` (AVFAudio), `/usr/bin/afplay` (AudioQueue) and a system sound (AudioToolbox) all recorded the 440 Hz tone without gaps, with `DYLD_FRAMEWORK_PATH` set for the programs and the daemons.  The test needs the Mac's `Sandbox/Profiles` (the image has them): without them `AudioComponentRegistrar` exits and AudioToolbox programs hang, with either framework.
+* Mac VM: a copy of Apple's Audio MIDI Setup over this framework shows the BlackHole device as with Apple's; the clock source pop-up is what was still missing then (the clock source control and `'lcsn'` were fixed afterwards and checked by the differential test, not by a new picture).
+
+## Not the default in the image
+The image keeps Apple's framework: replacing it would still lose the items below (listeners on the program's run loop, process taps, the clocked and reading calls, Apple's private C++ classes), and no booted image was tested with this one.
 
 ## Known differences and what is missing
 * Apple's client has a plug-in object of its own (`com.apple.audio.CoreAudio`): its system object owns one object more.
-* The deprecated clock source selector `'csrc'` is not answered.
 * Listeners are delivered on the framework's own queue also when the program set a run loop (`'rnlp'`).
 * Process taps (`AudioHardwareCreateProcessTap`), server side plug-in calls and the testing entry points answer `'unop'`.
 * The clocked variants of `AudioDeviceCreateIOProcID`, `AudioDeviceRead/Write`-like calls: `'unop'`.

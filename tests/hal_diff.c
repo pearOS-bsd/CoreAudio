@@ -112,7 +112,7 @@ static const UInt32 selectors[] = {
     'akin', 'clkd', 'livn', 'goin', 'gone', 'dflt', 'sflt', 'ltnc', 'stm#', 'ctrl', 'saft', 'nsrt', 'nsr#', 'icon', 'hidn',
     'dch2', 'srnd', 'fsiz', 'fsz#', 'vfsz', 'bsiz', 'bsz#', 'slay', 'slsz', 'ncyc', 'oink', 'mxio', 'sfmt', 'sfm#', 'sfma',
     'pft ', 'pft#', 'pfta', 'ioct', 'aagg', 'cuid', 'capp', 'hog ', 'jack', 'volm', 'vold', 'vdb#', 'v2db', 'db2v', 'mute',
-    'solo', 'phan', 'phsi', 'ssrc', 'ssc#', 'lscn', 'csrc', 'thru', 'mvsc', 'isub', 'span', 'vmvc', 'sact', 'sdir', 'term',
+    'solo', 'phan', 'phsi', 'ssrc', 'ssc#', 'lscn', 'csrc', 'thru', 'mvsc', 'isub', 'span', 'vmvc', 'sact', 'sdir', 'term', 'csc#', 'lcsn', 'clkk', 'scci', 'scai',
     'schn', 'bcvl', 'lcsv', 'lcdv', 'lcdr', 'lcsd', 'lcds', 'cscp', 'celm', 'rsrc', 'over', 'asrt'};
 
 static void object_all(AudioObjectID o, const char *name) {
@@ -161,11 +161,32 @@ static void part_system(void) {
     printf("short array: %s %u %g\n", cc(r), size, range[0]);
 }
 
+// the names of clock and data sources go through an AudioValueTranslation
+static void item_names(AudioObjectID o) {
+    static const UInt32 sels[][2] = {{'csc#', 'lcsn'}, {'ssc#', 'lscn'}}, scopes[] = {'inpt', 'outp'};
+    for (int k = 0; k < 2; k++)
+        for (int s = 0; s < 2; s++) {
+            AudioObjectPropertyAddress list = {sels[k][0], scopes[s], 0}, name = {sels[k][1], scopes[s], 0};
+            UInt32 ids[16], size = sizeof ids;
+            if (!AudioObjectHasProperty(o, &list) || AudioObjectGetPropertyData(o, &list, 0, NULL, &size, ids)) continue;
+            for (UInt32 i = 0; i < size / 4; i++) {
+                CFStringRef string = NULL;
+                AudioValueTranslation t = {&ids[i], 4, &string, sizeof string};
+                UInt32 need = sizeof t;
+                OSStatus r = AudioObjectGetPropertyData(o, &name, 0, NULL, &need, &t);
+                char text[256] = "";
+                if (!r && string) { cfstring(string, text, sizeof text); CFRelease(string); }
+                printf("item %s %s %u: %s \"%s\"\n", cc(name.mSelector), cc(name.mScope), ids[i], cc(r), text);
+            }
+        }
+}
+
 static void part_objects(void) {
     for (int d = 0; d < device_count; d++) {
         char name[160];
         snprintf(name, sizeof name, "device%d", d);
         object_all(devices[d], name);
+        item_names(devices[d]);
         AudioObjectPropertyAddress a = {'ownd', 'glob', 0};
         AudioObjectID owned[64];
         UInt32 size = sizeof owned;
@@ -185,8 +206,8 @@ static OSStatus listener(AudioObjectID o, UInt32 n, const AudioObjectPropertyAdd
 static void set_and_show(AudioObjectID d, UInt32 sel, UInt32 scope, const void *value, UInt32 size) {
     AudioObjectPropertyAddress a = {sel, scope, 0};
     OSStatus r = AudioObjectSetPropertyData(d, &a, 0, NULL, size, value);
+    usleep(300000);     // the listeners speak first: they run on their own threads
     printf("set %s %s: %s\n", cc(sel), cc(scope), cc(r));
-    usleep(300000);
     show(d, "now", sel, scope, 0);
 }
 

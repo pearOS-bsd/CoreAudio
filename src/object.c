@@ -562,7 +562,9 @@ route(u32 id, const AudioObjectPropertyAddress *a, u32 *target, AudioObjectPrope
 			return (ERR_BAD_DEVICE);
 		*target = other;
 	} else if (s && s->control_class) {
-		other = find_control(id, s->control_class, s->control_play_through ? SCOPE_PLAYTHROUGH : a->mScope, a->mElement);
+		/* a device has one clock: its control answers on every side */
+		other = find_control(id, s->control_class, s->control_play_through ? SCOPE_PLAYTHROUGH :
+		    s->control_class == FOURCC('c', 'l', 'c', 'k') ? SCOPE_GLOBAL : a->mScope, a->mElement);
 		if (other) {
 			*target = other;
 			*out = (AudioObjectPropertyAddress){ s->control_selector, SCOPE_GLOBAL, 0 };
@@ -652,6 +654,34 @@ client_get(u32 id, const AudioObjectPropertyAddress *a, u32 qual_bytes, const vo
 }
 
 #define VALUE_TRANSLATION 32		/* sizeof(AudioValueTranslation) */
+
+/* a device's names of its clock sources and data sources: AudioValueTranslation in the data, the item's id in and its name out */
+static int
+is_item_name(u32 selector)
+{
+	return (selector == FOURCC('l', 'c', 's', 'n') || selector == FOURCC('l', 's', 'c', 'n'));
+}
+
+static OSStatus
+item_name(u32 id, const AudioObjectPropertyAddress *a, void *data)
+{
+	struct translation { void *in; u32 in_bytes; void *out; u32 out_bytes; } *t = data;
+	struct value v;
+	OSStatus r;
+
+	if (!t->in || !t->out || t->in_bytes != 4 || t->out_bytes != sizeof(CFStringRef))
+		return (ERR_BAD_SIZE);
+	/* the control answers 'scin' with the item's id as the qualifier */
+	if ((r = client_get(id, a, 4, t->in, &v)))
+		return (r);
+	if (v.bytes == sizeof(CFStringRef)) {
+		*(CFStringRef *)t->out = *(CFStringRef *)v.data;
+		v.cf = 0;	/* the caller's now */
+	} else
+		r = ERR_UNKNOWN_PROPERTY;
+	value_free(&v);
+	return (r);
+}
 
 /* what room a caller's buffer must have, as Apple's client has it (measured, tests/hal_diff.c) */
 enum { EXACT, AT_LEAST, WHOLE_IDS, CUT };
@@ -890,6 +920,10 @@ AudioObjectGetPropertyDataSize(AudioObjectID id, const AudioObjectPropertyAddres
 
 	if (!a || !size)
 		return (ERR_ILLEGAL);
+	if (is_item_name(a->mSelector) && AudioObjectHasProperty(id, a)) {
+		*size = VALUE_TRANSLATION;
+		return (0);
+	}
 	if (!(r = client_get(id, a, qual_bytes, qual, &v))) {
 		*size = v.told ? v.told : v.bytes;
 		value_free(&v);
@@ -899,10 +933,10 @@ AudioObjectGetPropertyDataSize(AudioObjectID id, const AudioObjectPropertyAddres
 
 		if (s && s->type == FOURCC('f', 'l', '3', '2') && s->qualifier == FOURCC('f', 'l', '3', '2'))
 			*size = 4, r = 0;
-		else if (a->mSelector == FOURCC('l', 's', 'c', 'n'))
-			*size = VALUE_TRANSLATION, r = 0;	/* asked through an AudioValueTranslation */
 		else if (s && s->type == FOURCC('c', 'u', 'r', 'l'))
 			*size = sizeof(CFStringRef), r = 0;
+		else if (a->mSelector == FOURCC('c', 'l', 'k', 'k'))
+			*size = 4, r = 0;
 	}
 	return (r);
 }
@@ -918,10 +952,17 @@ AudioObjectGetPropertyData(AudioObjectID id, const AudioObjectPropertyAddress *a
 		return (ERR_ILLEGAL);
 	if (a->mSelector == FOURCC('s', 'u', 's', 'e'))
 		return (io_stream_usage(id, a->mScope, data, *size, 0));
-	if (a && size && a->mSelector == FOURCC('l', 's', 'c', 'n') && *size != VALUE_TRANSLATION && AudioObjectHasProperty(id, a))
+	if (is_item_name(a->mSelector) && AudioObjectHasProperty(id, a)) {
+		if (*size == VALUE_TRANSLATION)
+			return (item_name(id, a, data));
+		*size = 0;
 		return (ERR_BAD_SIZE);
-	if ((r = client_get(id, a, qual_bytes, qual, &v)))
+	}
+	if ((r = client_get(id, a, qual_bytes, qual, &v))) {
+		if (r == FOURCC('w', 'h', 'a', 't'))
+			*size = 0;	/* as a Mac's */
 		return (r);
+	}
 	n = v.bytes;
 	switch (size_rule(id, a->mSelector, &v)) {
 	case EXACT:
@@ -950,6 +991,7 @@ AudioObjectGetPropertyData(AudioObjectID id, const AudioObjectPropertyAddress *a
 	return (0);
 bad_size:
 	value_free(&v);
+	*size = 0;
 	return (ERR_BAD_SIZE);
 }
 

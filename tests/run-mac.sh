@@ -9,8 +9,8 @@ if ! DYLD_FRAMEWORK_PATH="$FW" DYLD_PRINT_LIBRARIES=1 "$O/hal_diff" none 2>&1 | 
 	echo "our CoreAudio was not loaded"; exit 1
 fi
 # the known differences (docs/CLIENT.md): the plug-in object inside Apple's own client, which makes the system object
-# own one more object, and the deprecated clock source selector
-known() { grep -v -e '^system ownd:' -e '^device[0-9]* csrc ' "$1"; }
+# own one more object
+known() { grep -v -e '^system ownd:' "$1"; }
 compare() {
 	"$O/hal_diff" $1 > "$O/$1.apple" 2> "$O/$1.apple.err"; a=$?
 	DYLD_FRAMEWORK_PATH="$FW" "$O/hal_diff" $1 > "$O/$1.ours" 2> "$O/$1.ours.err"; b=$?
