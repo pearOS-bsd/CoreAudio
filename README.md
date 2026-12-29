@@ -2,7 +2,9 @@
 
 CoreAudio (`/System/Library/Frameworks/CoreAudio.framework`, public) for pearOS: the audio hardware abstraction (`AudioObject*`, devices, streams, volume, default devices), and the daemon behind it.
 
-**Status: playback and recording work** on pearOS with the real CoreAudio client of a Mac (`CoreAudio.framework` of the user's dyld shared cache) and our `coreaudiod` ([`d`, `darwin/coreaudiod`](https://github.com/pearOS-bsd/d/tree/main/darwin/coreaudiod)) over FreeBSD `sound(4)`: several programs at once, volume and mute with change notifications, default devices, sample rates and buffer sizes; `afplay`, `AVAudioPlayer` and system sounds with the Mac's own `AudioComponentRegistrar` and `systemsoundserverd`.  Mono files through `AudioQueue` crash (Apple's spatial mixer needs Apple hardware data).  Protocol: [docs/HAL-PROTOCOL.md](docs/HAL-PROTOCOL.md); the object model of the real HAL: [docs/REAL-HAL-PROPERTIES.md](docs/REAL-HAL-PROPERTIES.md).  Missing: volume keys, the microphone permission, `NSSound` in our AppKit, aggregate devices, our own `CoreAudio.framework`.
+**Our own `CoreAudio.framework`** (`sh build.sh out`, [docs/CLIENT.md](docs/CLIENT.md)) answers as Apple's against a Mac's `coreaudiod`.
+
+**Status: playback and recording work** on pearOS with the real CoreAudio client of a Mac (`CoreAudio.framework` of the user's dyld shared cache) and our `coreaudiod` ([`d`, `darwin/coreaudiod`](https://github.com/pearOS-bsd/d/tree/main/darwin/coreaudiod)) over FreeBSD `sound(4)`: several programs at once, volume and mute with change notifications, default devices, sample rates and buffer sizes; `afplay`, `AVAudioPlayer` and system sounds with the Mac's own `AudioComponentRegistrar` and `systemsoundserverd`.  Mono files through `AudioQueue` crash (Apple's spatial mixer needs Apple hardware data).  Protocol: [docs/HAL-PROTOCOL.md](docs/HAL-PROTOCOL.md); the object model of the real HAL: [docs/REAL-HAL-PROPERTIES.md](docs/REAL-HAL-PROPERTIES.md).  Missing: volume keys, the microphone permission, `NSSound` in our AppKit, aggregate devices in `coreaudiod`.
 
 ## Layer
 Layer 2 (core frameworks). Depends on: `CoreFoundation`, `libdispatch`, `libxpc`, `IOKit` (user side). Used by: `AudioToolbox` (to be written, same layer), `AVFoundation`, `AppKit` (sounds), `ControlCenter` (volume and output choice), the Dock (system sounds).
@@ -33,4 +35,4 @@ Not traced yet: the Sound slider of the real panel (which property it writes), t
 - Our code: BSD-2-Clause. Apple files are never copied here: reference material is read from the user's own Mac (`macdeps`), notes and measured values are written in our own words (`docs/`).
 - No GPL/LGPL code. Upstream code, if any, only under `upstream/` with a `PROVENANCE.md`.
 - Before writing a function: search the code index and `where-is.sh` (rule 3); do exactly what Apple does, with evidence recorded here (rule 4).
-- Test on the FreeBSD VM; CI is the shared `hygiene` workflow (`pearOS-bsd/.github`).
+- Test on the FreeBSD VM; CI: `framework` (build on FreeBSD, differential test on macOS) and the shared `hygiene` workflow.
