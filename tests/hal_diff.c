@@ -267,7 +267,8 @@ static void report(const char *name, struct run *r, double seconds) {
     double expected = seconds * 48000 / (r->frames ? r->frames : 1);
     printf("%s: frames %u cycles %s input rms %.2f peak %.2f frequency %.0f steps %s\n", name, r->frames,
            r->calls > expected * 0.8 && r->calls < expected * 1.2 ? "ok" : "BAD", r->frames_in ? sqrt(r->sum2 / r->frames_in) : 0,
-           r->in_peak, r->frames_in ? r->zero_crossings * 48000.0 / r->frames_in : 0, r->bad_step <= 2 ? "ok" : "BAD");
+           r->in_peak, // to 10 Hz: the estimate counts zero crossings, and one buffer of silence at an end moves it a few Hz
+           r->frames_in ? 10 * round(r->zero_crossings * 4800.0 / r->frames_in) : 0, r->bad_step <= 2 ? "ok" : "BAD");
     if (r->calls <= expected * 0.8 || r->calls >= expected * 1.2 || r->bad_step > 2)
         fprintf(stderr, "%s: calls %ld of %.0f, bad steps %ld\n", name, r->calls, expected, r->bad_step);
 }
