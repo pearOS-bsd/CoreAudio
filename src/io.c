@@ -331,6 +331,7 @@ engine(void *argument)
 	os_workgroup_t workgroup = 0;
 	os_workgroup_join_token token;
 	pthread_t self = pthread_self();
+	u32 done_cycle = 0;
 	int joined = 0, detached;
 
 	pthread_setname_np("com.apple.audio.IOThread.client");
@@ -344,8 +345,11 @@ engine(void *argument)
 	while (d->running && pthread_equal(d->thread, self) && !s->stop) {
 		s->client_cycle = s->cycle;
 		pthread_mutex_lock(&d->lock);
-		if (d->running && pthread_equal(d->thread, self))
+		/* a wake with the number already done (the server woke twice) is not another cycle */
+		if (d->running && pthread_equal(d->thread, self) && s->client_cycle != done_cycle) {
+			done_cycle = s->client_cycle;
 			cycle(d, &scratch, &scratch_bytes);
+		}
 		pthread_mutex_unlock(&d->lock);
 		if (!d->running || !pthread_equal(d->thread, self))
 			break;

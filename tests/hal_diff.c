@@ -258,7 +258,10 @@ static OSStatus play(AudioObjectID d, const AudioTimeStamp *now, const AudioBuff
             r->frames_in++;
         }
     }
-    if (r->calls > 2 && fabs(outTime->mSampleTime - r->last_sample - r->frames) > 0.5) r->bad_step++;
+    if (r->calls > 2 && fabs(outTime->mSampleTime - r->last_sample - r->frames) > 0.5) {
+        if (getenv("HAL_DIFF_STEPS")) fprintf(stderr, "call %ld: step %.0f\n", r->calls, outTime->mSampleTime - r->last_sample);
+        r->bad_step++;
+    }
     r->last_sample = outTime->mSampleTime;
     return 0;
 }

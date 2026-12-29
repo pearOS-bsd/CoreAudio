@@ -18,12 +18,14 @@ compare() {
 	diff "$O/$1.apple.cmp" "$O/$1.ours.cmp" > "$O/$1.diff"
 	[ $a = 0 ] && [ $b = 0 ] && [ ! -s "$O/$1.diff" ]
 }
+export HAL_DIFF_STEPS=1
 fail=0
 for part in system objects set io misc; do
 	# the IO part measures time: one more try on a loaded machine
 	compare $part || { [ $part = io ] && compare $part; } || fail=1
 	echo "$part: exit $a $b, $(wc -l < "$O/$part.apple" | tr -d ' ') lines, $(grep -c '^<' "$O/$part.diff") differ"
 	cat "$O/$part.diff"
+	[ $part = io ] && head -20 "$O/$part.apple.err" "$O/$part.ours.err"
 done
 # every framework of the Mac that imports CoreAudio still loads, symbols bound at once
 clang -w -o "$O/load" "$H/load.c" || exit 1
