@@ -83,6 +83,7 @@ static const struct selector_info selector_table[] = {
 	{0x69643270, 0x75693332, 0x75693332, 0, 0, 0, 0},	/* id2p */
 	{0x6964656e, 0x75693332, 0, 0, 0, 0, 0},	/* iden */
 	{0x696e6f74, 0x75693332, 0, 0, 0, 0, 0},	/* inot */
+	{0x696f6374, 0x706c7374, 0, 0, 0, 0, 0},	/* ioct: not in HALB_Info; Apple's client answers a property list */
 	{0x69737562, 0x75693332, 0, 0x61746368, 0x6263766c, 0, 0},	/* isub */
 	{0x6a61636b, 0x75693332, 0, 0x6a61636b, 0x6263766c, 0, 0},	/* jack */
 	{0x6c63636e, 0x63667374, 0, 0, 0, 0, 0},	/* lccn */

@@ -4,7 +4,7 @@
 # DIR holds coreaudiod, hal_diff (built on a Mac: clang hal_diff.c -framework CoreAudio -framework CoreFoundation) and
 # CoreAudio.framework (build.sh).  It replaces /usr/lib/dyld with the Mac's (kept as dyld.ca-orig): use a throw-away overlay.
 C="$(cd "$1" && pwd)"; R=/var/tmp/ca
-kldstat -q -n darwinator.ko || kldload /root/darwinator/darwinator.ko || exit 1
+kldstat -q -n darwinator.ko || kldload "${DARWINATOR_KO:-/root/darwinator/darwinator.ko}" || exit 1	# a current one: the cache's client needs io_service_add_notification
 mkdir -p /cache /System/Library; mount | grep -q ' /cache ' || mount -t msdosfs -o ro,longnames /dev/msdosfs/MACCACHE /cache || exit 1
 [ -e /System/Library/dyld ] || ln -s /cache/Preboot/Cryptexes/OS/System/Library/dyld /System/Library/dyld
 [ -f /usr/lib/dyld.ca-orig ] || cp /usr/lib/dyld /usr/lib/dyld.ca-orig

@@ -595,6 +595,7 @@ device_with_uid(CFStringRef uid)
 }
 
 static void drop_hidden(struct value *v);
+static void buffer_sizes(u32 id, u32 scope, struct value *v);
 static int is_name(u32 s);
 static void localize(u32 id, u32 selector, struct value *v);
 static void system_owned(struct value *v);
@@ -629,6 +630,8 @@ client_get(u32 id, const AudioObjectPropertyAddress *a, u32 qual_bytes, const vo
 		drop_hidden(v);
 	if (id == SYSTEM_OBJECT && a->mSelector == FOURCC('o', 'w', 'n', 'd'))
 		system_owned(v);
+	if (a->mSelector == FOURCC('s', 'l', 'a', 'y') && id != SYSTEM_OBJECT)
+		buffer_sizes(id, a->mScope, v);
 	if (is_name(a->mSelector) && v->cf && id != SYSTEM_OBJECT)
 		localize(id, a->mSelector, v);
 	if (string_form(a->mSelector) && v->cf) {
@@ -790,6 +793,20 @@ localize(u32 id, u32 selector, struct value *v)
 		CFRelease(bundle);
 	if (url)
 		CFRelease(url);
+}
+
+/* 'slay' says the bytes of each buffer for this program's buffer size, which only the client knows for sure */
+static void
+buffer_sizes(u32 id, u32 scope, struct value *v)
+{
+	AudioObjectPropertyAddress frames = { FOURCC('f', 's', 'i', 'z'), SCOPE_GLOBAL, 0 };
+	AudioBufferList *l = v->data;
+	u32 i, n = 0, size = 4;
+
+	if (v->bytes < sizeof(AudioBufferList) || AudioObjectGetPropertyData(id, &frames, 0, 0, &size, &n))
+		return;
+	for (i = 0; i < l->mNumberBuffers && (void *)&l->mBuffers[i + 1] <= (void *)((char *)v->data + v->bytes); i++)
+		l->mBuffers[i].mDataByteSize = n * l->mBuffers[i].mNumberChannels * 4 /* the HAL's samples are 32 bit floats */;
 }
 
 /* the devices a program is shown: the hidden ones are not among them (they can still be asked for by UID) */
