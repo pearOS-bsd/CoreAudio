@@ -595,6 +595,8 @@ device_with_uid(CFStringRef uid)
 }
 
 static void drop_hidden(struct value *v);
+static int is_name(u32 s);
+static void localize(u32 id, u32 selector, struct value *v);
 static void system_owned(struct value *v);
 static int client_answers(u32 id, const AudioObjectPropertyAddress *a, struct value *v);
 
@@ -627,16 +629,21 @@ client_get(u32 id, const AudioObjectPropertyAddress *a, u32 qual_bytes, const vo
 		drop_hidden(v);
 	if (id == SYSTEM_OBJECT && a->mSelector == FOURCC('o', 'w', 'n', 'd'))
 		system_owned(v);
+	if (is_name(a->mSelector) && v->cf && id != SYSTEM_OBJECT)
+		localize(id, a->mSelector, v);
 	if (string_form(a->mSelector) && v->cf) {
 		CFStringRef s = *(CFStringRef *)v->data;
 		char text[512] = "";
+		u32 told;
 
 		if (s)
 			CFStringGetCString(s, text, sizeof(text), 0 /* Mac Roman */);
+		told = v->told;
 		value_free(v);
 		value_put(v, text, (u32)strlen(text) + 1);
 		v->array = 1;
 		v->least = sizeof(CFStringRef);
+		v->told = told;
 	}
 	return (0);
 }
@@ -739,6 +746,49 @@ client_answers(u32 id, const AudioObjectPropertyAddress *a, struct value *v)
 	return (1);
 }
 
+/* the names of a driver's objects are keys of its bundle's Localizable.strings: the host translates them (AudioServerPlugIn.h) */
+static int
+is_name(u32 s)
+{
+	return (s == FOURCC('l', 'n', 'a', 'm') || s == FOURCC('l', 'm', 'a', 'k') || s == FOURCC('l', 'c', 'n', 'n') || s == FOURCC('l', 'c', 'c', 'n') ||
+	    s == FOURCC('l', 'c', 'h', 'n') || string_form(s) != 0);
+}
+
+static void
+localize(u32 id, u32 selector, struct value *v)
+{
+	AudioObjectPropertyAddress a = { FOURCC('r', 's', 'r', 'c'), SCOPE_GLOBAL, 0 };
+	struct object *o = object_get(id);
+	CFStringRef *name = v->data, path = 0, found = 0;
+	CFBundleRef bundle = 0;
+	CFURLRef url = 0;
+	struct value r;
+	char text[512] = "";
+
+	if (!o || !*name)
+		return;
+	if (o->owner)
+		o = object_get(o->owner);
+	if (!o || server_get(o->id, &a, 0, 0, &r))
+		return;
+	if (r.cf && (path = *(CFStringRef *)r.data) && (url = CFURLCreateWithFileSystemPath(0, path, 0 /* POSIX */, 1)) &&
+	    (bundle = CFBundleCreate(0, url)))
+		found = CFBundleCopyLocalizedString(bundle, *name, *name, 0);
+	value_free(&r);
+	if (found) {
+		/* 'name' still says the size of the key */
+		CFStringGetCString(*name, text, sizeof(text), 0);
+		if (string_form(selector))
+			v->told = (u32)strlen(text) + 1;
+		CFRelease(*name);
+		*name = found;
+	}
+	if (bundle)
+		CFRelease(bundle);
+	if (url)
+		CFRelease(url);
+}
+
 /* the devices a program is shown: the hidden ones are not among them (they can still be asked for by UID) */
 static void
 drop_hidden(struct value *v)
@@ -821,7 +871,7 @@ AudioObjectGetPropertyDataSize(AudioObjectID id, const AudioObjectPropertyAddres
 	if (!a || !size)
 		return (ERR_ILLEGAL);
 	if (!(r = client_get(id, a, qual_bytes, qual, &v))) {
-		*size = v.bytes;
+		*size = v.told ? v.told : v.bytes;
 		value_free(&v);
 	} else if (AudioObjectHasProperty(id, a)) {
 		/* a property that only answers with something handed in still says how big its answer is */

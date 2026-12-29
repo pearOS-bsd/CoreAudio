@@ -132,6 +132,9 @@ extern CFDataRef CFPropertyListCreateData(CFAllocatorRef a, CFTypeRef plist, lon
 extern CFURLRef CFURLCreateWithString(CFAllocatorRef a, CFStringRef s, CFURLRef base);
 extern CFStringRef CFURLGetString(CFURLRef url);
 extern CFBundleRef CFBundleGetMainBundle(void);
+extern CFBundleRef CFBundleCreate(CFAllocatorRef a, CFURLRef url);
+extern CFStringRef CFBundleCopyLocalizedString(CFBundleRef b, CFStringRef key, CFStringRef value, CFStringRef table);
+extern CFURLRef CFURLCreateWithFileSystemPath(CFAllocatorRef a, CFStringRef path, CFIndex style, unsigned char directory);
 extern CFStringRef CFBundleGetIdentifier(CFBundleRef b);
 
 /* ---- the public HAL types ---- */

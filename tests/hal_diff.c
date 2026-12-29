@@ -32,6 +32,9 @@ static void cfstring(CFTypeRef t, char *out, size_t n) {
     CFStringRef s = CFGetTypeID(t) == CFStringGetTypeID() ? CFRetain(t) : CFCopyDescription(t);
     if (!CFStringGetCString(s, out, n, kCFStringEncodingUTF8)) snprintf(out, n, "(long)");
     CFRelease(s);
+    // the address of a CFURL's description differs from run to run
+    char *brace = strncmp(out, "<CFURL ", 7) ? NULL : strchr(out, '{');
+    if (brace) memmove(out, brace, strlen(brace) + 1);
 }
 
 static UInt32 get32(AudioObjectID o, UInt32 sel, UInt32 scope) {

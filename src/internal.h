@@ -72,6 +72,7 @@ struct value {
 	u32 bytes;
 	int cf, array;
 	u32 least;		/* the smallest buffer a cut value goes into */
+	u32 told;		/* when not 0: the size GetPropertyDataSize says */
 };
 void value_free(struct value *v);
 OSStatus server_get(u32 object, const AudioObjectPropertyAddress *a, u32 qual_bytes, const void *qual, struct value *v);

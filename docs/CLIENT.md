@@ -22,6 +22,7 @@
 * Stream usage (`'guse'` of the IO context) goes as `Set_DAI32` (46), input first; the input answers `'!hog'` without permission to record and the client goes on.
 * Buffer sizes: scalars need the exact size on the system object and at least the size on a device; `'clas'`, `'stdv'`, `'livn'`, `'vmvc'` always the exact size; lists of objects are cut to whole ids; formats and ranges are cut.
 * The client answers some properties itself: `'ownd'` of the system object, `'bsiz'`/`'bsz#'` (from the frames), `'mxio'`, `'unld'`, `'uidd'`, `'rnlp'`.  It hides hidden devices from `'dev#'`.
+* Object names are keys of the driver bundle's `Localizable.strings` (the device's `'rsrc'`): the client translates them (`"DeviceName"` of the Null Audio driver becomes `Null Audio Device`), while the size of the C string `'name'` stays the key's.
 * Destroying or stopping an IOProc that is not there is no error; starting one is `'nope'`.
 
 ## Differential test
